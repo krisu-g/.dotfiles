@@ -32,24 +32,26 @@ case "$1" in
 	upload)
 		cp ~/.bashrc ~/.dotfiles/
 		git add .
+		
 		# Gather staged files by status and format as comma-separated lists
 		ADDED=$(git diff --cached --name-only --diff-filter=A | paste -sd "," - | sed 's/,/, /g')
 		CHANGED=$(git diff --cached --name-only --diff-filter=M | paste -sd "," - | sed 's/,/, /g')
 		REMOVED=$(git diff --cached --name-only --diff-filter=D | paste -sd "," - | sed 's/,/, /g')
+		
 		# Fallback to "none" if a category has no files
 		PARTS=()
-		[ -n "$ADDED" ] && PARTS+=("Added new $ADDED")
-		[ -n "$CHANGED" ] && PARTS+=("changed $CHANGED")
-		[ -n "$REMOVED" ] && PARTS+=("removed $REMOVED")
+		[ -n "$ADDED" ] && PARTS+=("Added new file(s): $ADDED")
+		[ -n "$CHANGED" ] && PARTS+=("changed file(s): $CHANGED")
+		[ -n "$REMOVED" ] && PARTS+=("removed file(s): $REMOVED")
 
 		# Join non-empty parts with ", "
 		MSG=$(IFS=", "; echo "${PARTS[*]}")
-
 		if [ -n "$MSG" ]; then
 		  git commit -m "$MSG"
 		else
 		  echo "No staged changes to commit."
 		fi		
+
 		git push origin HEAD
         echo "uploaded to GitHub"
         ;;
