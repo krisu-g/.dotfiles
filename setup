@@ -16,8 +16,14 @@ case "$1" in
     download)
 		git fetch && git merge @{upstream}
         echo "downloaded from GitHub"
+		
+		chmod +x ~/.dotfiles/patch-bash-history.sh
+		~/.dotfiles/patch-bash-history.sh ~/.dotfiles/bashrc
+		rm bashrc.backup*
 		~/.dotfiles/patch-bash-history.sh ~/.dotfiles/bashrc
 		cp ~/.dotfiles/bashrc ~/.bashrc
+		echo ".bashrc updated with patch-bash-history.sh" 
+		
 		ln -sf ~/.dotfiles/starship.toml ~/.config/starship.toml
 		ln -sf ~/.dotfiles/tmux.conf ~/.tmux.conf
 		ln -sf ~/.dotfiles/vimrc ~/.vimrc
@@ -42,21 +48,3 @@ case "$1" in
         exit 1
         ;;
 esac
-
-mkdir -p ~/.config
-
-# problem with running symlink when starting session
-# ln -sf ~/.dotfiles/bashrc ~/.bashrc
-# ln -sf ~/.dotfiles/bash_aliases ~/.bash_aliases
-# ln -sf ~/.dotfiles/patch-bash-history.sh ~/patch-bash-history.sh
-echo "Dotfiles linked!"
-
-chmod +x $HOME/projects/.dotfiles/patch-bash-history.sh
-rm bashrc.backup*
-$HOME/projects/.dotfiles/patch-bash-history.sh $HOME/projects/.dotfiles/bashrc
-echo ".bashrc updated with patch-bash-history.sh" 
-
-
-
-
-
