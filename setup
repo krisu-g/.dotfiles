@@ -35,9 +35,19 @@ case "$1" in
 		CHANGED=$(git diff --cached --name-only --diff-filter=M | paste -sd "," - | sed 's/,/, /g')
 		REMOVED=$(git diff --cached --name-only --diff-filter=D | paste -sd "," - | sed 's/,/, /g')
 		# Fallback to "none" if a category has no files
-		ADDED=${ADDED:-none}
-		CHANGED=${CHANGED:-none}
-		REMOVED=${REMOVED:-none}
+		PARTS=()
+		[ -n "$ADDED" ] && PARTS+=("Added new $ADDED")
+		[ -n "$CHANGED" ] && PARTS+=("changed $CHANGED")
+		[ -n "$REMOVED" ] && PARTS+=("removed $REMOVED")
+
+		# Join non-empty parts with ", "
+		MSG=$(IFS=", "; echo "${PARTS[*]}")
+
+		if [ -n "$MSG" ]; then
+		  git commit -m "$MSG"
+		else
+		  echo "No staged changes to commit."
+		fi		
 		cp ~/.bashrc ~/.dotfiles/
 		git add .
 		git commit -m "Added new $ADDED, changed $CHANGED, and removed $REMOVED"
