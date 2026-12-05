@@ -10,7 +10,9 @@ set visualbell              " Flash screen instead of beep (default: novisualbel
 set shiftwidth=4            " Indent width for >> and << (default: 8)
 set tabstop=4               " Width of a <Tab> character (default: 8)
 set wrap                    " Wrap long lines visually (default: wrap)
-set ignorecase              " Case-insensitive search (default: noignorecase)
+set ignorecase              " Case-insensitive search (default: noignorecase)...
+set smartcase               " ...unless uppercase letters are used
+set pastetoggle=<F2>    " Press F2 in Insert mode before Ctrl+Shift+V to prevent auto-indent mess
 set showmode                " Display current mode on bottom line (default: showmode in Vim, noshowmode in vi)
 set showmatch               " Briefly jump to matching bracket (default: noshowmatch)
 set number                  " Display line numbers (default: nonumber)
@@ -177,17 +179,23 @@ inoremap { {}<left>
 " Auto-close block comment and place cursor inside
 inoremap /* /**/<left><left>
 
-if !has('gui_running')
-    if exists('$TMUX')
-        let &t_SI = "\ePtmux;\e\e[6 q\e\\"
-        let &t_SR = "\ePtmux;\e\e[4 q\e\\"
-        let &t_EI = "\ePtmux;\e\e[2 q\e\\"
-    else
-        let &t_SI = "\e[6 q"
-        let &t_SR = "\e[4 q"
-        let &t_EI = "\e[2 q"
-    endif
+" Cursor Shape Switching (Bar in Insert, Underline in Replace, Block in Normal)
+if !has('gui_running') && exists('&t_SI')
+	let &t_SI = "\e[6 q"
+	let &t_SR = "\e[4 q"
+	let &t_EI = "\e[2 q"
 endif
+
+" True Color Support (works inside tmux-256color and xterm-256color)
+if exists('+termguicolors')
+	if &term =~# '^tmux' || &term =~# '^screen'
+        let &t_8f = "\<Esc>[38;2;%lu;%lu;%lum"
+        let &t_8b = "\<Esc>[48;2;%lu;%lu;%lum"
+	endif
+    set termguicolors
+endif
+
+
 
 " ============================================================================
 " 3. GVIM - GUI VERSION
@@ -454,6 +462,7 @@ nnoremap <leader>hx <cmd>call HexState()<CR>
 " Enter Visual Block mode with ,v (avoids Ctrl+V paste conflict)
 noremap <leader>v <C-v>
 
+set clipboard^=osc52
 " --- System Clipboard & Registers ---
 if has('clipboard')
     " Paste from system clipboard before cursor with Ctrl+V
@@ -476,3 +485,17 @@ vnoremap K :m '>-2<CR>gv=gv
 " Copy visual selection to local clipboard via OSC 52 using <Leader>y
 vnoremap <silent> <Leader>y y:call system('printf "\033]52;c;' . substitute(system('base64', @"), '\n', '', 'g') . '\a" > /dev/tty')<CR>
 
+" Portable OSC 52 Clipboard Sync (Vim 8.0+ / 9.x, Linux & BSD/macOS safe)
+if exists('##TextYankPost')
+    function! Osc52Yank() abort
+        let l:buffer = system('base64 | tr -d "\r\n"', @0)
+        let l:esc = "\e]52;c;" . l:buffer . "\x07"
+        silent exe '!printf ' . shellescape(l:esc) . ' > /dev/tty'
+        redraw!
+    endfunction
+
+    augroup OscCopy
+        autocmd!
+        autocmd TextYankPost * if v:event.operator ==# 'y' | call Osc52Yank() | endif
+    augroup END
+endif

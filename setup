@@ -2,17 +2,61 @@
 
 # Description: Link dotfiles to home directory
 
+# Ensure paths are always relative to the root of the Git repository
+REPO_ROOT=$(git rev-parse --show-toplevel)
+cd "$REPO_ROOT" || exit 1
+
+
+if [ "$#" -ne 1 ]; then
+    echo "Error: Please provide exactly one parameter: download or upload."
+    exit 1
+fi
+
+case "$1" in
+    download)
+		git fetch && git merge @{upstream}
+        echo "downloaded from GitHub"
+		~/.dotfiles/patch-bash-history.sh ~/.dotfiles/bashrc
+		cp ~/.dotfiles/bashrc ~/.bashrc
+		ln -sf ~/.dotfiles/starship.toml ~/.config/starship.toml
+		ln -sf ~/.dotfiles/tmux.conf ~/.tmux.conf
+		ln -sf ~/.dotfiles/vimrc ~/.vimrc
+		;;
+	upload)
+		# Gather staged files by status and format as comma-separated lists
+		ADDED=$(git diff --cached --name-only --diff-filter=A | paste -sd "," - | sed 's/,/, /g')
+		CHANGED=$(git diff --cached --name-only --diff-filter=M | paste -sd "," - | sed 's/,/, /g')
+		REMOVED=$(git diff --cached --name-only --diff-filter=D | paste -sd "," - | sed 's/,/, /g')
+		# Fallback to "none" if a category has no files
+		ADDED=${ADDED:-none}
+		CHANGED=${CHANGED:-none}
+		REMOVED=${REMOVED:-none}
+		cp ~/.bashrc ~/.dotfiles/
+		git add .
+		git commit -m "Added new $ADDED, changed $CHANGED, and removed $REMOVED"
+		git push origin HEAD
+        echo "uploaded to GitHub"
+        ;;
+    *)
+        echo "Error: Invalid parameter '$1'. Use download or upload."
+        exit 1
+        ;;
+esac
+
 mkdir -p ~/.config
 
 # problem with running symlink when starting session
 # ln -sf ~/.dotfiles/bashrc ~/.bashrc
 # ln -sf ~/.dotfiles/bash_aliases ~/.bash_aliases
 # ln -sf ~/.dotfiles/patch-bash-history.sh ~/patch-bash-history.sh
-ln -sf ~/projects/.dotfiles/vimrc ~/.vimrc
-ln -sf ~/projects/.dotfiles/starship.toml ~/.config/starship.toml
 echo "Dotfiles linked!"
 
 chmod +x $HOME/projects/.dotfiles/patch-bash-history.sh
 rm bashrc.backup*
 $HOME/projects/.dotfiles/patch-bash-history.sh $HOME/projects/.dotfiles/bashrc
 echo ".bashrc updated with patch-bash-history.sh" 
+
+
+
+
+
