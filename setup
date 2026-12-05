@@ -30,6 +30,8 @@ case "$1" in
 		ln -sf ~/.dotfiles/vimrc ~/.vimrc
 		;;
 	upload)
+		cp ~/.bashrc ~/.dotfiles/
+		git add .
 		# Gather staged files by status and format as comma-separated lists
 		ADDED=$(git diff --cached --name-only --diff-filter=A | paste -sd "," - | sed 's/,/, /g')
 		CHANGED=$(git diff --cached --name-only --diff-filter=M | paste -sd "," - | sed 's/,/, /g')
@@ -48,9 +50,6 @@ case "$1" in
 		else
 		  echo "No staged changes to commit."
 		fi		
-		cp ~/.bashrc ~/.dotfiles/
-		git add .
-		git commit -m "Added new $ADDED, changed $CHANGED, and removed $REMOVED"
 		git push origin HEAD
         echo "uploaded to GitHub"
         ;;
