@@ -22,6 +22,7 @@ case "$1" in
 		rm bashrc.backup*
 		~/.dotfiles/patch-bash-history.sh ~/.dotfiles/bashrc
 		cp ~/.dotfiles/bashrc ~/.bashrc
+		source ~/.bashrc
 		echo ".bashrc updated with patch-bash-history.sh" 
 		
 		ln -sf ~/.dotfiles/starship.toml ~/.config/starship.toml
